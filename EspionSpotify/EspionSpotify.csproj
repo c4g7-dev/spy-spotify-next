@@ -217,6 +217,7 @@
     <Compile Include="Enums\ExternalAPIType.cs" />
     <Compile Include="Enums\MediaFormat.cs" />
     <Compile Include="Enums\TitleSeparatorType.cs" />
+    <Compile Include="Enums\TitleMatchMode.cs" />
     <Compile Include="Enums\TranslationKeys.cs" />
     <Compile Include="Enums\WaveFormatMP3Restriction.cs" />
     <Compile Include="Exceptions\SourceFileNotFoundException.cs" />
@@ -275,6 +276,7 @@
     <Compile Include="Spotify\ISpotifyStatus.cs" />
     <Compile Include="Spotify\ISpotifyProcess.cs" />
     <Compile Include="Spotify\SpotifyStatus.cs" />
+    <Compile Include="Spotify\TrackTitleMatcher.cs" />
     <Compile Include="Models\SpotifyWindowInfo.cs" />
     <Compile Include="Models\Track.cs" />
     <Compile Include="API\LastFMAPI.cs" />
@@ -291,6 +293,9 @@
     </Compile>
     <Compile Include="frmEspionSpotify.Designer.cs">
       <DependentUpon>frmEspionSpotify.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTitleFilter.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

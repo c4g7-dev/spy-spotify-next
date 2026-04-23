@@ -268,6 +268,20 @@ namespace EspionSpotify
             _userSettings.OrderNumberMask = Settings.Default.app_counter_number_mask;
             _userSettings.ExtraTitleToSubtitleEnabled = Settings.Default.advanced_id3_extra_title_as_subtitle_enabled;
 
+            _userSettings.TitleMatchMode = (Enums.TitleMatchMode) Settings.Default.advanced_title_match_mode;
+            _userSettings.TitleMatchExpression = Settings.Default.advanced_title_match_expression;
+            _userSettings.TitleMatchIncludeArtist = Settings.Default.advanced_title_match_include_artist;
+            _userSettings.TitleMatchInvert = Settings.Default.advanced_title_match_invert;
+            _userSettings.TitleMatchGroupByCapture = Settings.Default.advanced_title_match_group_by_capture;
+            _userSettings.TitleMatchNumberMin =
+                Settings.Default.advanced_title_match_number_min >= 0
+                    ? (int?) Settings.Default.advanced_title_match_number_min
+                    : null;
+            _userSettings.TitleMatchNumberMax =
+                Settings.Default.advanced_title_match_number_max >= 0
+                    ? (int?) Settings.Default.advanced_title_match_number_max
+                    : null;
+
             txtRecordingNum.Text = _userSettings.InternalOrderNumber.ToString(_userSettings.OrderNumberMask);
 
             var logs = Settings.Default.app_console_logs.Split(';').Where(x => !string.IsNullOrWhiteSpace(x))
@@ -277,6 +291,46 @@ namespace EspionSpotify
             var lastVersionPrompted = Settings.Default.app_last_version_prompt.ToVersion();
             lnkRelease.Visible = lastVersionPrompted != null &&
                                  lastVersionPrompted > Assembly.GetExecutingAssembly().GetName().Version;
+
+            InitTitleFilter();
+        }
+
+        private void InitTitleFilter()
+        {
+            // Expose the title filter via Ctrl+F and a tray context menu item.
+            KeyPreview = true;
+            KeyDown -= FrmEspionSpotify_TitleFilterKeyDown;
+            KeyDown += FrmEspionSpotify_TitleFilterKeyDown;
+
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("Title filter\u2026\tCtrl+F", null, (s, e) => OpenTitleFilterDialog());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Show Spytify", null, (s, e) =>
+            {
+                Show();
+                WindowState = FormWindowState.Normal;
+                Activate();
+            });
+            menu.Items.Add("Exit", null, (s, e) => Close());
+            notifyIcon.ContextMenuStrip = menu;
+        }
+
+        private void FrmEspionSpotify_TitleFilterKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Control && e.KeyCode == Keys.F)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                OpenTitleFilterDialog();
+            }
+        }
+
+        private void OpenTitleFilterDialog()
+        {
+            using (var dlg = new FrmTitleFilter(_userSettings))
+            {
+                dlg.ShowDialog(this);
+            }
         }
 
         private void SetSpotifyAPIOption()

@@ -33,6 +33,18 @@ namespace EspionSpotify.Models
         public string OrderNumberMask { get; set; } = "000";
         public int OrderNumberMax => Convert.ToInt32(OrderNumberMask.Replace('0', '9'));
 
+        // User-defined title filter: decides which tracks get captured.
+        public TitleMatchMode TitleMatchMode { get; set; } = TitleMatchMode.None;
+        public string TitleMatchExpression { get; set; }
+        public bool TitleMatchIncludeArtist { get; set; }
+        public bool TitleMatchInvert { get; set; }
+        // Grouped continuous recording: when true and the regex has a capture
+        // group, consecutive tracks that share the same captured value are
+        // merged into one file (no stop-between-tracks).
+        public bool TitleMatchGroupByCapture { get; set; }
+        public int? TitleMatchNumberMin { get; set; }
+        public int? TitleMatchNumberMax { get; set; }
+
         public bool HasRecordingTimerEnabled => !string.IsNullOrEmpty(RecordingTimer) && RecordingTimer.Length == 6 &&
                                                 RecordingTimer != "000000";
 

@@ -1,5 +1,10 @@
 [![Spytify Logo](https://user-images.githubusercontent.com/23088305/29906214-6daad21c-8de1-11e7-80f5-ef6791cc7825.png)](https://jwallet.github.io/spy-spotify/)
 
+> **Fork notice — `spy-spotify-next`**
+> This is a fork of the original [jwallet/spy-spotify](https://github.com/jwallet/spy-spotify)
+> with added **title-filter + grouped continuous recording** (e.g. "Die drei ???" episode capture).
+> See [NEXT.md](NEXT.md) for details. All upstream documentation below is unchanged.
+
 [![Build status](https://ci.appveyor.com/api/projects/status/s26ibv6ls9j56enr/branch/master?svg=true)](https://ci.appveyor.com/project/jwallet/spy-spotify/branch/master)
 [![AppVeyor tests](https://img.shields.io/appveyor/tests/jwallet/spy-spotify/master?compact_message)](https://ci.appveyor.com/project/jwallet/spy-spotify/branch/master/tests)
 [![Latest release](https://img.shields.io/github/tag/jwallet/spy-spotify.svg?label=version)](https://github.com/jwallet/spy-spotify/releases/latest)

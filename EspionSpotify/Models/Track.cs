@@ -41,6 +41,8 @@ namespace EspionSpotify.Models
 
             AlbumArtUrl = track.AlbumArtUrl;
             AlbumArtImage = track.AlbumArtImage;
+
+            MetaDataUpdated = track.MetaDataUpdated;
         }
 
         public string Artists

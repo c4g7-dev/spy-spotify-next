@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using EspionSpotify.API;
@@ -35,6 +36,11 @@ namespace EspionSpotify
         private Timer _recordingTimer;
         private bool _stopRecordingWhenSongEnds;
         private readonly CancellationTokenSource _cancellationToken;
+
+        // Key of the regex capture group from the previously matched track.
+        // Used to merge consecutive matching tracks into one file.
+        private string _lastGroupKey;
+        private string _pendingRecordingTitleOverride;
 
         internal Watcher(IFrmEspionSpotify form, IMainAudioSession audioSession, UserSettings userSettings) :
             this(form, audioSession, userSettings, new Track(), new FileSystem(), new List<RecorderTask>())
@@ -84,7 +90,9 @@ namespace EspionSpotify
             x.Recorder.Track.Equals(_currentTrack)
         );
 
-        public bool IsTypeAllowed => _currentTrack.IsNormalPlaying || IsRecordUnknownActive;
+        public bool IsTypeAllowed =>
+            (_currentTrack.IsNormalPlaying || IsRecordUnknownActive)
+            && global::EspionSpotify.Spotify.TrackTitleMatcher.IsMatch(_currentTrack, _userSettings);
 
         public async Task Run()
         {
@@ -179,6 +187,47 @@ namespace EspionSpotify
         {
             if (!IsNewTrack(e.NewTrack)) return;
 
+            var matched = global::EspionSpotify.Spotify.TrackTitleMatcher.TryMatch(
+                _currentTrack, _userSettings, out var groupKey, out var cleanedTitle);
+
+            // Compute the "filename-ready" title (key + clean title, no "- Teil NN")
+            // for grouped recording, but DO NOT mutate _currentTrack itself — the UI
+            // keeps showing the full original Spotify title, and IsTypeAllowed can
+            // still re-evaluate the regex against the real title.
+            string recordingTitleOverride = null;
+            if (matched && _userSettings.TitleMatchGroupByCapture
+                        && !string.IsNullOrEmpty(groupKey))
+            {
+                if (string.IsNullOrEmpty(cleanedTitle))
+                {
+                    cleanedTitle = BuildCleanedTitleFallback(_currentTrack, groupKey);
+                }
+                if (!string.IsNullOrEmpty(cleanedTitle))
+                {
+                    recordingTitleOverride = groupKey + " - " + cleanedTitle;
+                }
+            }
+            _pendingRecordingTitleOverride = recordingTitleOverride;
+
+            // Grouped continuous recording: same capture as the previous track
+            // -> keep the existing recorder running and writing to the same file.
+            var mergeWithPrev = matched
+                && _userSettings.TitleMatchGroupByCapture
+                && !string.IsNullOrEmpty(groupKey)
+                && groupKey == _lastGroupKey
+                && _recorderTasks.Any(x => !x.Task.IsCompleted && x.Recorder != null && x.Recorder.Running);
+
+            if (mergeWithPrev)
+            {
+                var displayName = !string.IsNullOrEmpty(recordingTitleOverride)
+                    ? (_currentTrack.Artist ?? string.Empty) + " - " + recordingTitleOverride
+                    : _currentTrack.ToString();
+                _form.WriteIntoConsole(Translations.I18NKeys.LogRecording, displayName);
+                UpdateInterfaceOnNewTrack();
+                _form.UpdateIconSpotify(_isPlaying, true);
+                return;
+            }
+
             StopLastRecorder();
 
             var canRecord = _isPlaying && !RecorderUpAndRunning && IsTypeAllowed && !IsMaxOrderNumberAsFileExceeded;
@@ -198,6 +247,8 @@ namespace EspionSpotify
             {
                 _form.WriteIntoConsole(I18NKeys.LogMaxFileSequenceReached, _userSettings.OrderNumberMax);
             }
+
+            _lastGroupKey = matched ? groupKey : null;
 
             UpdateInterfaceOnNewTrack();
         }
@@ -271,6 +322,43 @@ namespace EspionSpotify
             Spotify.OnTrackTimeChange += OnTrackTimeChanged;
         }
 
+        // Strip the trailing " - Teil NN" (and optionally the leading "{groupKey} - ")
+        // from Title + TitleExtended so the resulting string is a clean
+        // title suitable to combine with the groupKey into the file name.
+        private static readonly Regex TeilSuffixRegex =
+            new Regex(@"\s*-\s*Teil\s*\d+\s*$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
+
+        private static string BuildCleanedTitleFallback(Track track, string groupKey)
+        {
+            if (track == null) return null;
+            var title = track.Title ?? string.Empty;
+            var ext = track.TitleExtended ?? string.Empty;
+            var combined = string.IsNullOrEmpty(ext) ? title : title + " - " + ext;
+            if (string.IsNullOrEmpty(combined)) return null;
+
+            // Remove a trailing "- Teil NN" (repeat in case of "- Teil 01 - Teil 02").
+            string prev;
+            do
+            {
+                prev = combined;
+                try { combined = TeilSuffixRegex.Replace(combined, string.Empty); }
+                catch (RegexMatchTimeoutException) { break; }
+            } while (combined != prev);
+
+            combined = combined.Trim();
+
+            // Strip the leading group key so we don't produce "001 - 001 - ...".
+            if (!string.IsNullOrEmpty(groupKey) &&
+                combined.StartsWith(groupKey, StringComparison.OrdinalIgnoreCase))
+            {
+                combined = combined.Substring(groupKey.Length).TrimStart();
+                if (combined.StartsWith("-")) combined = combined.Substring(1).TrimStart();
+            }
+
+            return string.IsNullOrWhiteSpace(combined) ? null : combined;
+        }
+
         private void RecordSpotify()
         {
             if (!ExternalAPI.Instance.IsAuthenticated) return;
@@ -284,11 +372,35 @@ namespace EspionSpotify
             ManageRecorderTasks();
             CountSeconds = 0;
 
+            // If the title-filter produced a cleaned title for grouped recording,
+            // pass a CLONE of the current track (with overridden Title / no
+            // TitleExtended) to the recorder so the saved file uses the clean
+            // name — but keep _currentTrack untouched for the UI and subsequent
+            // matcher calls.
+            Track trackForRecorder;
+            if (!string.IsNullOrEmpty(_pendingRecordingTitleOverride))
+            {
+                trackForRecorder = new Track(_currentTrack)
+                {
+                    Title = _pendingRecordingTitleOverride,
+                    TitleExtended = null,
+                    // The clone is a snapshot: the external-metadata update path
+                    // writes into _currentTrack, not into our clone, so the
+                    // recorder would otherwise wait forever for MetaDataUpdated.
+                    // We already committed to recording this track, so mark it done.
+                    MetaDataUpdated = true
+                };
+            }
+            else
+            {
+                trackForRecorder = _currentTrack;
+            }
+
             var recorder = new Recorder(
                 form: _form, 
                 audioThrottler: _audioThrottler,
                 userSettings: _userSettings,
-                track: ref _currentTrack,
+                track: ref trackForRecorder,
                 fileSystem: _fileSystem);
 
             _recorderTasks.Add(new RecorderTask

@@ -382,5 +382,89 @@ namespace EspionSpotify.Properties {
                 this["advanced_file_album_track_number_prefix_enabled"] = value;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("0")]
+        public int advanced_title_match_mode {
+            get {
+                return ((int)(this["advanced_title_match_mode"]));
+            }
+            set {
+                this["advanced_title_match_mode"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string advanced_title_match_expression {
+            get {
+                return ((string)(this["advanced_title_match_expression"]));
+            }
+            set {
+                this["advanced_title_match_expression"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool advanced_title_match_include_artist {
+            get {
+                return ((bool)(this["advanced_title_match_include_artist"]));
+            }
+            set {
+                this["advanced_title_match_include_artist"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool advanced_title_match_invert {
+            get {
+                return ((bool)(this["advanced_title_match_invert"]));
+            }
+            set {
+                this["advanced_title_match_invert"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool advanced_title_match_group_by_capture {
+            get {
+                return ((bool)(this["advanced_title_match_group_by_capture"]));
+            }
+            set {
+                this["advanced_title_match_group_by_capture"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("-1")]
+        public int advanced_title_match_number_min {
+            get {
+                return ((int)(this["advanced_title_match_number_min"]));
+            }
+            set {
+                this["advanced_title_match_number_min"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("-1")]
+        public int advanced_title_match_number_max {
+            get {
+                return ((int)(this["advanced_title_match_number_max"]));
+            }
+            set {
+                this["advanced_title_match_number_max"] = value;
+            }
+        }
     }
 }
