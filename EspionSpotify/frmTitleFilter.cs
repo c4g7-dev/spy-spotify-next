@@ -14,7 +14,7 @@ namespace EspionSpotify
     /// </summary>
     internal sealed class FrmTitleFilter : Form
     {
-        private const string DefaultDieDreiPattern = @"^(\d{1,3}\s*[A-Za-z]?)\s*-\s*(.+?)\s*-\s*Teil\s*\d+";
+        private const string DefaultDieDreiPattern = @"^(\d{1,4}\s*[A-Za-z]?)\s*-\s*(.+?)\s*-\s*Teil\s*\d+";
 
         private readonly UserSettings _userSettings;
         private ComboBox _cbMode;
@@ -251,8 +251,10 @@ namespace EspionSpotify
                     break;
                 case TitleMatchMode.Regex:
                     _lblHelp.Text =
-                        "Example:  ^(\\d{1,3}\\s*[A-Za-z]?)\\s*-\\s*(.+?)\\s*-\\s*Teil\\s*\\d+\n" +
-                        "Group 1 = key  (e.g. \"001\", \"100 B\").  Group 2 = clean title  (without \"- Teil NN\").\n" +
+                        "Example:  ^(\\d{1,4}\\s*[A-Za-z]?)\\s*-\\s*(.+?)\\s*-\\s*Teil\\s*\\d+\n" +
+                        "Group 1 = key  (e.g. \"001\", \"0026\", \"100 B\").  Group 2 = clean title.\n" +
+                        "Leading zeros are ignored for grouping + range, so \"026\" and \"0026\"\n" +
+                        "are treated as episode 26 and merge with their neighbours.\n" +
                         "With \"Group consecutive\" on, consecutive tracks sharing the same key are\n" +
                         "merged into ONE file; when the key changes a new file starts.\n" +
                         "The saved file is named \"{key} - {clean title}\" (Teil suffix stripped).\n" +

@@ -135,7 +135,21 @@ namespace EspionSpotify.Spotify
             if (m.Groups.Count >= 2 && m.Groups[1].Success)
             {
                 // Normalize whitespace inside the key so "100 B" and "100  B" merge.
-                return Regex.Replace(m.Groups[1].Value.Trim(), @"\s+", " ");
+                var key = Regex.Replace(m.Groups[1].Value.Trim(), @"\s+", " ");
+
+                // Normalize the leading number: strip any extra leading zeros but
+                // keep the common 3-digit padding so "26" -> "026", "0026" -> "026",
+                // "026" -> "026", "100 B" -> "100 B".  That way episodes that are
+                // released with inconsistent padding (e.g. "0026" between "025" and
+                // "027") merge correctly and use one single canonical filename.
+                var lead = Regex.Match(key, @"^(\d+)(.*)$");
+                if (lead.Success && int.TryParse(lead.Groups[1].Value, out var n))
+                {
+                    var digits = lead.Groups[1].Value.Length;
+                    var pad = digits >= 3 ? 3 : digits; // don't upscale single/double digits
+                    key = n.ToString(new string('0', pad)) + lead.Groups[2].Value;
+                }
+                return key;
             }
             return m.Value;
         }
